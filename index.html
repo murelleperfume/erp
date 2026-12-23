@@ -186,11 +186,12 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:14px 0}
 .inv-head .n{font-size:22px;font-weight:700}
 .inv-head .s{font-size:11px;letter-spacing:.34em;color:var(--gold);margin-top:2px}
 .inv-meta{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-bottom:10px;gap:10px;flex-wrap:wrap}
-.inv-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.inv-bar .btn:first-child{flex:1 1 100%}
+.inv-table{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}
 .inv-table th{background:var(--bg);font-weight:700;padding:8px 6px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
 .inv-table td{padding:10px 6px;border-bottom:1px solid #eeece7;vertical-align:top}
 .inv-table td.n,.inv-table th.n{text-align:left;direction:ltr}
-.inv-table th:first-child,.inv-table td:first-child{width:46%}
+.inv-table th:first-child,.inv-table td:first-child{width:44%;word-break:break-word}
 .inv-table th:nth-child(2),.inv-table td:nth-child(2){width:14%}
 .inv-table th:nth-child(3),.inv-table td:nth-child(3){width:20%}
 .inv-total{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:10px 12px;background:var(--bg);border-radius:10px;font-weight:700;font-size:15px}

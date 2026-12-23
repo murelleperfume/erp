@@ -180,16 +180,19 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:14px 0}
 .qtyin{width:76px;height:40px;text-align:center;border:1px solid var(--line);border-radius:10px;font-weight:700;font-size:15px;background:#fff;flex:0 0 auto}
 .sheet select{height:46px;border-radius:11px;border:1px solid var(--line);background:#fff;padding:0 8px;font-size:15px}
 #invWrap{position:fixed;inset:0;z-index:70;background:#e9e6df;overflow-y:auto}
-.inv-bar{position:sticky;top:0;display:flex;gap:8px;padding:10px 12px;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);z-index:2}
+.inv-bar{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);z-index:2}
 #printArea{background:#fff;max-width:520px;margin:12px auto 24px;padding:20px 18px;box-shadow:0 6px 24px rgba(0,0,0,.12);color:#111}
 .inv-head{text-align:center;border-bottom:2px solid var(--gold);padding-bottom:10px;margin-bottom:14px}
-.inv-head .n{font-size:22px;letter-spacing:.28em;font-weight:700}
+.inv-head .n{font-size:22px;font-weight:700}
 .inv-head .s{font-size:11px;letter-spacing:.34em;color:var(--gold);margin-top:2px}
 .inv-meta{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-bottom:10px;gap:10px;flex-wrap:wrap}
 .inv-table{width:100%;border-collapse:collapse;font-size:13.5px}
 .inv-table th{background:var(--bg);font-weight:700;padding:8px 6px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
 .inv-table td{padding:10px 6px;border-bottom:1px solid #eeece7;vertical-align:top}
 .inv-table td.n,.inv-table th.n{text-align:left;direction:ltr}
+.inv-table th:first-child,.inv-table td:first-child{width:46%}
+.inv-table th:nth-child(2),.inv-table td:nth-child(2){width:14%}
+.inv-table th:nth-child(3),.inv-table td:nth-child(3){width:20%}
 .inv-total{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:10px 12px;background:var(--bg);border-radius:10px;font-weight:700;font-size:15px}
 .inv-foot{margin-top:18px;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.7}
 @media print{
@@ -252,6 +255,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:14px 0}
   <div class="inv-bar">
     <button class="btn sm primary grow" data-act="printInv">طباعة / حفظ PDF</button>
     <button class="btn sm" data-act="shareInv">مشاركة</button>
+    <button class="btn sm" data-act="invToOrder">سجّلها كأوردر</button>
     <button class="btn sm ghost" data-act="closeInv">إغلاق</button>
   </div>
   <div id="printArea"></div>
@@ -1042,7 +1046,7 @@ function ensureCalc(){
 function matById(id){ return (DB.materials||[]).find(m=>m.id===id); }
 function matUnitPrice(m){ if(!m) return 0; const q = Number(m.packQty)||0; if(q<=0) return 0; return (Number(m.packPrice)||0)/q; }
 function fmtNum(n,d){ n = Number(n)||0; return n.toLocaleString('en-US',{maximumFractionDigits:(d==null?2:d),minimumFractionDigits:0}); }
-function cegp(n){ return '<span class="num">'+fmtNum(n,1)+'</span> ج.م'; }
+function cegp(n){ return '<span class="num">'+fmtNum(n,2)+'</span> ج.م'; }
 function rItems(r,k){ return (r && r.sizes && r.sizes[k] && Array.isArray(r.sizes[k].items)) ? r.sizes[k].items : []; }
 function rCost(r,k){ return sum(rItems(r,k), it => (Number(it.qty)||0) * matUnitPrice(matById(it.materialId))); }
 function rPrice(r,k){ return Number(k==='s50' ? r.price50 : r.price100)||0; }
@@ -1098,11 +1102,15 @@ function renderCalc(){
     recs.forEach(r=>{
       const c50 = rCost(r,'s50'), c100 = rCost(r,'s100');
       const p50 = rPrice(r,'s50'), p100 = rPrice(r,'s100');
+      const line = (k,c,pr)=>{
+        if(!rItems(r,k).length) return SIZES[k].label+': لسه مفيش مكونات';
+        return SIZES[k].label+': تكلفة '+fmtNum(c,2)+' · ربح '+fmtNum(pr-c,2);
+      };
       html += '<button class="item" data-act="openRecipe" data-id="'+r.id+'">'
         + '<div class="avatar">'+esc((r.name||'؟').trim().charAt(0))+'</div>'
         + '<div class="grow"><div class="l1 ellipsis">'+esc(r.name||'بدون اسم')+'</div>'
-        + '<div class="l2">٥٠ مل: تكلفة '+fmtNum(c50,1)+' · ربح '+fmtNum(p50-c50,1)+'</div>'
-        + '<div class="l2">١٠٠ مل: تكلفة '+fmtNum(c100,1)+' · ربح '+fmtNum(p100-c100,1)+'</div></div>'
+        + '<div class="l2">'+line('s50',c50,p50)+'</div>'
+        + '<div class="l2">'+line('s100',c100,p100)+'</div></div>'
         + '<div class="muted">›</div></button>';
     });
     html += '</div>';
@@ -1475,7 +1483,7 @@ function invoiceHTML(inv){
     + '<div class="inv-meta"><span>فاتورة رقم <b>#'+esc(inv.code)+'</b></span><span>'+esc(fullDate(inv.date))+'</span></div>'
     + '<div class="inv-meta"><span>العميل: <b>'+esc(inv.customer||'—')+'</b></span>'+(inv.phone?'<span dir="ltr">'+esc(inv.phone)+'</span>':'')+'</div>'
     + '<table class="inv-table"><thead><tr><th>الصنف</th><th class="n">الكمية</th><th class="n">سعر الوحدة</th><th class="n">الإجمالي</th></tr></thead><tbody>'
-    + '<tr><td>'+esc(inv.itemName)+' <span style="color:#8a8a8a;font-size:12px">('+esc(SIZES[inv.size]?SIZES[inv.size].label:'')+')</span></td>'
+    + '<tr><td><div>'+esc(inv.itemName)+'</div><div style="color:#8a8a8a;font-size:12px;margin-top:2px">المقاس: '+esc(SIZES[inv.size]?SIZES[inv.size].label:'')+'</div></td>'
     + '<td class="n">'+fmtNum(inv.qty,0)+'</td><td class="n">'+fmtNum(inv.unitPrice,2)+'</td><td class="n">'+fmtNum(total,2)+'</td></tr>'
     + '</tbody></table>'
     + '<div class="inv-total"><span>الإجمالي</span><span dir="ltr">'+fmtNum(total,2)+' ج.م</span></div>'
